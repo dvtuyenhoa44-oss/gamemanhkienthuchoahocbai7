@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trò Chơi Hóa Học - Xu Hướng Biến Đổi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Quicksand', sans-serif; }
+    
+    .card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    
+    .card:hover:not(.selected):not(.disabled) {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+    }
+    
+    .card.selected {
+      transform: scale(1.02);
+    }
+    
+    .card.correct {
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      border-color: #047857 !important;
+    }
+    
+    .card.incorrect {
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      border-color: #b91c1c !important;
+    }
+    
+    .card.disabled {
+      pointer-events: none;
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    
+    .shake {
+      animation: shake 0.5s ease-in-out;
+    }
+    
+    @keyframes bounce-in {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    .bounce-in {
+      animation: bounce-in 0.5s ease-out;
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.5); }
+      50% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.8); }
+    }
+    
+    .pulse-glow {
+      animation: pulse-glow 1s ease-in-out infinite;
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 50%, #1e3a5f 100%);
+    }
+    
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full gradient-bg text-white overflow-auto">
+  <div id="app" class="w-full min-h-full p-4 md:p-6">
+   <!-- Registration Screen -->
+   <div id="registration-screen" class="max-w-md mx-auto mt-8">
+    <div class="glass-effect rounded-2xl p-6 md:p-8">
+     <div class="text-center mb-6">
+      <div class="text-5xl mb-4">
+       🧪
+      </div>
+      <h1 id="main-title" class="text-2xl md:text-3xl font-bold text-yellow-300 mb-2">XU HƯỚNG BIẾN ĐỔI</h1>
+      <p class="text-sm md:text-base text-blue-200">Thành phần &amp; Tính chất Hợp chất trong 1 Chu kì</p>
+     </div>
+     <div class="space-y-4">
+      <div>
+       <label class="block text-sm font-medium text-blue-200 mb-1">Tên đội chơi</label> <input type="text" id="team-name" placeholder="Nhập tên đội..." class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50">
+      </div>
+      <div>
+       <label class="block text-sm font-medium text-blue-200 mb-1">Lớp</label> <input type="text" id="class-name" placeholder="Nhập lớp..." class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50">
+      </div><button id="start-btn" class="w-full py-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold rounded-xl hover:from-yellow-300 hover:to-orange-400 transition-all transform hover:scale-105 shadow-lg"> 🎮 BẮT ĐẦU CHƠI </button>
+     </div>
+     <div class="mt-6 pt-4 border-t border-white/20">
+      <button id="show-leaderboard-btn" class="w-full py-3 glass-effect rounded-xl font-semibold hover:bg-white/20 transition-all"> 🏆 Xem Bảng Xếp Hạng </button>
+     </div>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="hidden max-w-5xl mx-auto">
+    <div class="text-center mb-6">
+     <h1 class="text-xl md:text-2xl font-bold text-yellow-300 mb-2">🧪 CHỌN CÁC THẺ ĐÚNG</h1>
+     <p class="text-sm text-blue-200">Bài 7: Xu hướng biến đổi thành phần và một số tính chất của hợp chất trong 1 chu kì</p>
+     <div class="flex justify-center gap-4 md:gap-8 mt-4">
+      <div class="glass-effect px-4 py-2 rounded-xl">
+       <span class="text-blue-200 text-sm">Đội:</span> <span id="display-team" class="font-bold text-yellow-300 ml-1"></span>
+      </div>
+      <div class="glass-effect px-4 py-2 rounded-xl">
+       <span class="text-blue-200 text-sm">Điểm:</span> <span id="score" class="font-bold text-yellow-300 ml-1">0</span>
+      </div>
+      <div class="glass-effect px-4 py-2 rounded-xl">
+       <span class="text-blue-200 text-sm">⏱️</span> <span id="timer" class="font-bold text-yellow-300 ml-1">00:00</span>
+      </div>
+     </div>
+    </div>
+    <div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+    <div class="flex justify-center gap-4">
+     <button id="check-btn" class="px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl hover:from-green-400 hover:to-emerald-500 transition-all transform hover:scale-105 shadow-lg text-lg"> ✅ KIỂM TRA </button> <button id="reset-btn" class="px-8 py-4 bg-gradient-to-r from-gray-500 to-gray-600 text-white font-bold rounded-xl hover:from-gray-400 hover:to-gray-500 transition-all transform hover:scale-105 shadow-lg text-lg"> 🔄 LÀM LẠI </button>
+    </div>
+   </div><!-- Result Screen -->
+   <div id="result-screen" class="hidden max-w-md mx-auto mt-8">
+    <div class="glass-effect rounded-2xl p-6 md:p-8 text-center">
+     <div id="result-icon" class="text-6xl mb-4"></div>
+     <h2 id="result-title" class="text-2xl md:text-3xl font-bold mb-2"></h2>
+     <p id="result-message" class="text-blue-200 mb-6"></p>
+     <div class="space-y-3 mb-6">
+      <div class="glass-effect rounded-xl p-4">
+       <span class="text-blue-200">Đội chơi:</span> <span id="result-team" class="font-bold text-yellow-300 ml-2"></span>
+      </div>
+      <div class="glass-effect rounded-xl p-4">
+       <span class="text-blue-200">Điểm số:</span> <span id="result-score" class="font-bold text-yellow-300 text-2xl ml-2"></span>
+      </div>
+      <div class="glass-effect rounded-xl p-4">
+       <span class="text-blue-200">Thời gian:</span> <span id="result-time" class="font-bold text-yellow-300 ml-2"></span>
+      </div>
+     </div>
+     <div class="space-y-3">
+      <button id="play-again-btn" class="w-full py-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold rounded-xl hover:from-yellow-300 hover:to-orange-400 transition-all transform hover:scale-105 shadow-lg"> 🎮 CHƠI LẠI </button> <button id="view-leaderboard-btn" class="w-full py-3 glass-effect rounded-xl font-semibold hover:bg-white/20 transition-all"> 🏆 Xem Bảng Xếp Hạng </button>
+     </div>
+    </div>
+   </div><!-- Leaderboard Screen -->
+   <div id="leaderboard-screen" class="hidden max-w-2xl mx-auto mt-8">
+    <div class="glass-effect rounded-2xl p-6 md:p-8">
+     <div class="text-center mb-6">
+      <div class="text-5xl mb-2">
+       🏆
+      </div>
+      <h2 class="text-2xl md:text-3xl font-bold text-yellow-300">BẢNG XẾP HẠNG</h2>
+     </div>
+     <div id="leaderboard-list" class="space-y-3 mb-6 max-h-96 overflow-y-auto"></div>
+     <div id="leaderboard-empty" class="hidden text-center py-8 text-blue-200">
+      <div class="text-4xl mb-2">
+       📋
+      </div>
+      <p>Chưa có kết quả nào</p>
+     </div>
+     <div class="space-y-3">
+      <button id="back-to-home-btn" class="w-full py-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-gray-900 font-bold rounded-xl hover:from-yellow-300 hover:to-orange-400 transition-all transform hover:scale-105 shadow-lg"> 🏠 VỀ TRANG CHỦ </button> <button id="clear-leaderboard-btn" class="w-full py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-xl hover:from-red-400 hover:to-red-500 transition-all"> 🗑️ Xóa Bảng Xếp Hạng </button>
+     </div>
+    </div>
+   </div><!-- Password Modal -->
+   <div id="password-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+    <div class="glass-effect rounded-2xl p-6 max-w-sm w-full">
+     <h3 class="text-xl font-bold text-yellow-300 mb-4 text-center">🔐 Nhập Mật Khẩu</h3><input type="password" id="password-input" placeholder="Mật khẩu..." class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:border-yellow-400 mb-4">
+     <div id="password-error" class="hidden text-red-400 text-sm mb-4 text-center">
+      Mật khẩu không đúng!
+     </div>
+     <div class="flex gap-3">
+      <button id="cancel-password-btn" class="flex-1 py-3 glass-effect rounded-xl font-semibold hover:bg-white/20 transition-all"> Hủy </button> <button id="confirm-password-btn" class="flex-1 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-xl hover:from-red-400 hover:to-red-500 transition-all"> Xác nhận </button>
+     </div>
+    </div>
+   </div><!-- Toast -->
+   <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl font-semibold z-50 transition-all"></div>
+  </div>
+  <script>
+    // Cards data
+    const correctCards = [
+      { id: 1, content: "Hoá trị cao nhất của 1 nguyên tố nhóm A với Oxygen (nếu có) = STT nhóm", isCorrect: true },
+      { id: 2, content: "Công thức oxide có dạng: X₂Oₙ", isCorrect: true },
+      { id: 3, content: "Thành phần các oxide, hydroxide lặp lại theo chu kì", isCorrect: true },
+      { id: 4, content: "Oxide cao nhất của Cl với O là: Cl₂O₇", isCorrect: true },
+      { id: 5, content: "Hydroxide của Na là NaOH", isCorrect: true },
+      { id: 6, content: "Hydroxide ứng với hoá trị cao nhất của S là H₂SO₄", isCorrect: true },
+      { id: 7, content: "Công thức oxide cao nhất của Se nhóm VIA với O là: SeO₃", isCorrect: true }
+    ];
+    
+    const incorrectCards = [
+      { id: 8, content: "Oxide cao nhất của S với O là: SO₂", isCorrect: false },
+      { id: 9, content: "Oxide cao nhất của C với O là: CO", isCorrect: false },
+      { id: 10, content: "Hydroxide của Mg là: MgOH", isCorrect: false }
+    ];
+    
+    let allCards = [];
+    let selectedCards = new Set();
+    let score = 0;
+    let timerInterval = null;
+    let seconds = 0;
+    let gameEnded = false;
+    let leaderboardData = [];
+    let currentTeam = "";
+    let currentClass = "";
+    
+    const defaultConfig = {
+      game_title: "XU HƯỚNG BIẾN ĐỔI"
+    };
+    
+    // Audio context for sounds
+    let audioContext = null;
+    
+    function playTingTing() {
+      try {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        const playTone = (freq, startTime, duration) => {
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          osc.connect(gain);
+          gain.connect(audioContext.destination);
+          osc.frequency.value = freq;
+          osc.type = 'sine';
+          gain.gain.setValueAtTime(0.3, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+          osc.start(startTime);
+          osc.stop(startTime + duration);
+        };
+        
+        const now = audioContext.currentTime;
+        playTone(1200, now, 0.15);
+        playTone(1500, now + 0.15, 0.15);
+        playTone(1800, now + 0.3, 0.2);
+      } catch (e) {
+        console.log('Audio not supported');
+      }
+    }
+    
+    function playErrorSound() {
+      try {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.frequency.value = 200;
+        osc.type = 'sawtooth';
+        gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.3);
+      } catch (e) {
+        console.log('Audio not supported');
+      }
+    }
+    
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+    
+    function formatTime(secs) {
+      const mins = Math.floor(secs / 60);
+      const s = secs % 60;
+      return `${mins.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+    
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed top-4 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl font-semibold z-50 transition-all ${
+        type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+    
+    function showScreen(screenId) {
+      ['registration-screen', 'game-screen', 'result-screen', 'leaderboard-screen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+    
+    function initGame() {
+      allCards = shuffleArray([...correctCards, ...incorrectCards]);
+      selectedCards.clear();
+      score = 0;
+      seconds = 0;
+      gameEnded = false;
+      
+      document.getElementById('score').textContent = '0';
+      document.getElementById('timer').textContent = '00:00';
+      
+      renderCards();
+      startTimer();
+    }
+    
+    function renderCards() {
+      const container = document.getElementById('cards-container');
+      container.innerHTML = '';
+      
+      allCards.forEach((card, index) => {
+        const cardEl = document.createElement('div');
+        cardEl.className = 'card glass-effect rounded-xl p-4 md:p-5 border-2 border-transparent';
+        cardEl.dataset.id = card.id;
+        cardEl.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span class="flex-shrink-0 w-8 h-8 bg-yellow-400/20 rounded-full flex items-center justify-center text-yellow-300 font-bold">${index + 1}</span>
+            <p class="text-sm md:text-base leading-relaxed">${card.content}</p>
+          </div>
+        `;
+        cardEl.style.animationDelay = `${index * 0.05}s`;
+        cardEl.classList.add('bounce-in');
+        
+        cardEl.addEventListener('click', () => toggleCard(card.id, cardEl));
+        container.appendChild(cardEl);
+      });
+    }
+    
+    function toggleCard(cardId, cardEl) {
+      if (gameEnded) return;
+      
+      if (selectedCards.has(cardId)) {
+        selectedCards.delete(cardId);
+        cardEl.classList.remove('selected');
+        cardEl.style.borderColor = 'transparent';
+        cardEl.style.background = '';
+      } else {
+        selectedCards.add(cardId);
+        cardEl.classList.add('selected');
+        cardEl.style.borderColor = '#fbbf24';
+        cardEl.style.background = 'rgba(251, 191, 36, 0.2)';
+      }
+    }
+    
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        seconds++;
+        document.getElementById('timer').textContent = formatTime(seconds);
+      }, 1000);
+    }
+    
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+    
+    function checkAnswers() {
+      if (gameEnded) return;
+      gameEnded = true;
+      stopTimer();
+      
+      let correctCount = 0;
+      let incorrectCount = 0;
+      
+      const cards = document.querySelectorAll('.card');
+      cards.forEach(cardEl => {
+        cardEl.classList.add('disabled');
+        const cardId = parseInt(cardEl.dataset.id);
+        const card = allCards.find(c => c.id === cardId);
+        const isSelected = selectedCards.has(cardId);
+        
+        if (isSelected) {
+          if (card.isCorrect) {
+            cardEl.classList.add('correct');
+            correctCount++;
+          } else {
+            cardEl.classList.add('incorrect', 'shake');
+            incorrectCount++;
+          }
+        } else if (card.isCorrect) {
+          // Missed correct card
+          cardEl.style.borderColor = '#10b981';
+          cardEl.style.borderStyle = 'dashed';
+        }
+      });
+      
+      score = correctCount - incorrectCount;
+      document.getElementById('score').textContent = score;
+      
+      setTimeout(() => {
+        if (correctCount === 7 && incorrectCount === 0) {
+          playTingTing();
+          showResult(true);
+        } else {
+          playErrorSound();
+          showResult(false);
+        }
+      }, 1000);
+    }
+    
+    async function showResult(isPerfect) {
+      document.getElementById('result-icon').textContent = isPerfect ? '🎉' : '😢';
+      document.getElementById('result-title').textContent = isPerfect ? 'XUẤT SẮC!' : 'CỐ GẮNG LẦN SAU!';
+      document.getElementById('result-title').className = `text-2xl md:text-3xl font-bold mb-2 ${isPerfect ? 'text-green-400' : 'text-red-400'}`;
+      document.getElementById('result-message').textContent = isPerfect ? 
+        'Bạn đã chọn đúng tất cả các thẻ!' : 
+        `Bạn đã chọn đúng ${Math.max(0, score + (selectedCards.size - score) / 2)} thẻ`;
+      document.getElementById('result-team').textContent = `${currentTeam} - ${currentClass}`;
+      document.getElementById('result-score').textContent = `${score}/7`;
+      document.getElementById('result-time').textContent = formatTime(seconds);
+      
+      // Save to leaderboard
+      if (window.dataSdk) {
+        const createResult = await window.dataSdk.create({
+          team_name: currentTeam,
+          class_name: currentClass,
+          score: score,
+          time_seconds: seconds,
+          created_at: new Date().toISOString()
+        });
+        
+        if (!createResult.isOk) {
+          console.error('Failed to save score');
+        }
+      }
+      
+      showScreen('result-screen');
+    }
+    
+    function renderLeaderboard() {
+      const list = document.getElementById('leaderboard-list');
+      const empty = document.getElementById('leaderboard-empty');
+      
+      if (leaderboardData.length === 0) {
+        list.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+      
+      list.classList.remove('hidden');
+      empty.classList.add('hidden');
+      
+      // Sort by score (desc) then by time (asc)
+      const sorted = [...leaderboardData].sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.time_seconds - b.time_seconds;
+      });
+      
+      list.innerHTML = sorted.map((entry, index) => {
+        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+        const bgClass = index === 0 ? 'bg-yellow-500/20 border-yellow-500/50' : 
+                       index === 1 ? 'bg-gray-400/20 border-gray-400/50' : 
+                       index === 2 ? 'bg-orange-600/20 border-orange-600/50' : 
+                       'bg-white/5 border-white/10';
+        return `
+          <div class="flex items-center gap-4 p-4 rounded-xl border ${bgClass}">
+            <span class="text-2xl">${medal}</span>
+            <div class="flex-1">
+              <div class="font-bold text-yellow-300">${entry.team_name}</div>
+              <div class="text-sm text-blue-200">${entry.class_name}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-lg">${entry.score} điểm</div>
+              <div class="text-sm text-blue-200">${formatTime(entry.time_seconds)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    async function clearLeaderboard() {
+      if (window.dataSdk && leaderboardData.length > 0) {
+        for (const entry of leaderboardData) {
+          await window.dataSdk.delete(entry);
+        }
+      }
+      showToast('Đã xóa bảng xếp hạng!', 'success');
+      renderLeaderboard();
+    }
+    
+    // Event Listeners
+    document.getElementById('start-btn').addEventListener('click', () => {
+      const teamName = document.getElementById('team-name').value.trim();
+      const className = document.getElementById('class-name').value.trim();
+      
+      if (!teamName || !className) {
+        showToast('Vui lòng nhập đầy đủ thông tin!', 'error');
+        return;
+      }
+      
+      currentTeam = teamName;
+      currentClass = className;
+      document.getElementById('display-team').textContent = `${teamName} - ${className}`;
+      
+      showScreen('game-screen');
+      initGame();
+    });
+    
+    document.getElementById('check-btn').addEventListener('click', checkAnswers);
+    
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      stopTimer();
+      initGame();
+    });
+    
+    document.getElementById('play-again-btn').addEventListener('click', () => {
+      document.getElementById('team-name').value = currentTeam;
+      document.getElementById('class-name').value = currentClass;
+      showScreen('game-screen');
+      initGame();
+    });
+    
+    document.getElementById('show-leaderboard-btn').addEventListener('click', async () => {
+      showScreen('leaderboard-screen');
+      // Wait for data to load from SDK
+      await new Promise(resolve => setTimeout(resolve, 800));
+      renderLeaderboard();
+    });
+    
+    document.getElementById('view-leaderboard-btn').addEventListener('click', async () => {
+      showScreen('leaderboard-screen');
+      // Wait for data to load from SDK
+      await new Promise(resolve => setTimeout(resolve, 800));
+      renderLeaderboard();
+    });
+    
+    document.getElementById('back-to-home-btn').addEventListener('click', () => {
+      showScreen('registration-screen');
+    });
+    
+    document.getElementById('clear-leaderboard-btn').addEventListener('click', () => {
+      document.getElementById('password-modal').classList.remove('hidden');
+      document.getElementById('password-input').value = '';
+      document.getElementById('password-error').classList.add('hidden');
+    });
+    
+    document.getElementById('cancel-password-btn').addEventListener('click', () => {
+      document.getElementById('password-modal').classList.add('hidden');
+    });
+    
+    document.getElementById('confirm-password-btn').addEventListener('click', () => {
+      const password = document.getElementById('password-input').value;
+      if (password === 'Giaovien1') {
+        document.getElementById('password-modal').classList.add('hidden');
+        clearLeaderboard();
+      } else {
+        document.getElementById('password-error').classList.remove('hidden');
+      }
+    });
+    
+    document.getElementById('password-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById('confirm-password-btn').click();
+      }
+    });
+    
+    // Initialize SDKs
+    const dataHandler = {
+      onDataChanged(data) {
+        leaderboardData = data;
+        // Always update leaderboard display if visible
+        const leaderboardScreen = document.getElementById('leaderboard-screen');
+        if (leaderboardScreen && !leaderboardScreen.classList.contains('hidden')) {
+          renderLeaderboard();
+        }
+      }
+    };
+    
+    async function initializeSdk() {
+      if (window.dataSdk) {
+        const initResult = await window.dataSdk.init(dataHandler);
+        if (!initResult.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+    }
+    
+    initializeSdk();
+    
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const title = config.game_title || defaultConfig.game_title;
+          document.getElementById('main-title').textContent = title;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d5d91c260c9eba1',t:'MTc3MjQyNDgxMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
